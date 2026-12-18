@@ -1,0 +1,39 @@
+name: Windows EXE olustur
+
+on:
+  workflow_dispatch:
+
+jobs:
+  derle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bagimliliklari kur
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Tarayici bilesenini indir
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: "0"
+        run: python -m playwright install chromium
+      - name: Testleri calistir
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PLAYWRIGHT_BROWSERS_PATH: "0"
+        run: python -m pytest tests -q
+      - name: EXE derle
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: "0"
+        run: pyinstaller otel_bulucu.spec --noconfirm
+      - name: Kurulum dosyasi olustur
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\kurulum.iss
+      - name: Kurulum dosyasini yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: OtelBuluciAI_Kurulum
+          path: cikti/OtelBuluciAI_Kurulum.exe
